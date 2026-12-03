@@ -398,6 +398,42 @@ class BookProgressManager {
             backdrop.remove();
         };
         document.body.appendChild(backdrop);
+
+        // Keyboard: a real dialog. Focus moves into it, Tab and Shift+Tab stay
+        // inside it, Escape closes it, and focus returns to where it was.
+        // The dialog opens from an item of the progress menu, which is hidden once
+        // the menu closes, so focus goes back to the menu button instead.
+        let opener = document.activeElement;
+        if (opener && opener.closest && opener.closest('.progress-menu')) opener = document.getElementById('progress-menu-btn') || opener;
+        dialog.setAttribute('role', 'dialog');
+        dialog.setAttribute('aria-modal', 'true');
+        const heading = dialog.querySelector('h3');
+        heading.id = 'reset-dialog-title';
+        dialog.setAttribute('aria-labelledby', heading.id);
+        const buttons = Array.from(dialog.querySelectorAll('button'));
+        buttons.forEach((b) => { b.type = 'button'; });
+        const restore = () => {
+            document.removeEventListener('keydown', onKey, true);
+            if (opener && opener.focus && document.contains(opener)) {
+                try { opener.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+            }
+        };
+        const close = () => { dialog.remove(); backdrop.remove(); restore(); };
+        const onKey = (e) => {
+            if (!document.contains(dialog)) { restore(); return; }
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
+            if (e.key !== 'Tab') return;
+            const i = buttons.indexOf(document.activeElement);
+            e.preventDefault();
+            const next = e.shiftKey ? (i <= 0 ? buttons.length - 1 : i - 1) : (i === buttons.length - 1 ? 0 : i + 1);
+            buttons[next].focus();
+        };
+        document.addEventListener('keydown', onKey, true);
+        backdrop.onclick = close;
+        // The buttons remove the dialog themselves; give focus back afterwards.
+        buttons.forEach((b) => b.addEventListener('click', () => setTimeout(restore, 0)));
+        // Cancel is the safe first stop.
+        buttons[buttons.length - 1].focus();
     }
 }
 

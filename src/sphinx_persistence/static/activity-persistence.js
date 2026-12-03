@@ -220,8 +220,25 @@
   // (often) re-renders the clicked node out of the DOM.
   function onClickCapture(e) {
     if (replaying || !e.isTrusted) return;                       // ignore our synthetic replays
-    if (window.dataManager && window.dataManager.suppressAutoSave) return; // reset in progress
+    record(e.target);
+  }
+
+  // Keyboard: Enter or Space on a non-native control (role="button" on a div or
+  // span) makes the page's own handler call click(), which is not a trusted click
+  // and so is not recorded above. Record the trusted key press instead; replay
+  // turns it back into a click. Native buttons and links fire a trusted click of
+  // their own, so they are left to onClickCapture.
+  function onKeyCapture(e) {
+    if (replaying || !e.isTrusted || e.repeat) return;
+    if (e.key !== 'Enter' && e.key !== ' ') return;
     var t = e.target;
+    if (!t || t.nodeType !== 1 || t.getAttribute('role') !== 'button') return;
+    if (/^(BUTTON|A|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(t.tagName)) return;
+    record(t);
+  }
+
+  function record(t) {
+    if (window.dataManager && window.dataManager.suppressAutoSave) return; // reset in progress
     if (!t || t.nodeType !== 1) return;
     try {
       if (t.closest('a[href]')) return;                          // never record navigation
@@ -283,6 +300,7 @@
 
   function init() {
     document.addEventListener('click', onClickCapture, true);
+    document.addEventListener('keydown', onKeyCapture, true);
     // Flush any pending debounced save if the page is hidden/closed mid-edit.
     window.addEventListener('pagehide', function () {
       saveTimers.forEach(function (id, rootId) { clearTimeout(id); persist(rootId); });

@@ -158,7 +158,51 @@
      * It deliberately does NOT touch the "Mark as done" tick (that lives outside
      * the card), finishing an activity and replaying it are separate ideas.
      */
+    /**
+     * An activity can be reset in place (without reloading the page, so the
+     * other activities on the page keep their state) when its own script starts
+     * nothing that outlives its elements: no canvas, timers, animation frames,
+     * resize observers or listeners on the whole page. Top-level let/const would
+     * throw when the script runs a second time. Anything else reloads the page.
+     */
+    var LONG_LIVED = /<canvas|setInterval|requestAnimationFrame|ResizeObserver|IntersectionObserver|(window|document)\.addEventListener|(^|[;{}\s])(let|const)\s/;
+    function canResetInPlace(card) {
+        return !LONG_LIVED.test(card.innerHTML);
+    }
+
+    /**
+     * Put the activity back in its state at page load: fetch this page again,
+     * take the clean copy of the activity, swap it in and run its scripts. The
+     * page's load-time fixes (accessibility-fixes.js) run again on the new copy.
+     * Resolves true on success, false when the page reloads instead.
+     */
+    function resetInPlace(id) {
+        return fetch(window.location.href, { cache: 'no-store' })
+            .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+            .then(function (html) {
+                var fresh = new DOMParser().parseFromString(html, 'text/html').getElementById(id);
+                var old = document.getElementById(id);
+                if (!fresh || !old) throw new Error('activity not found');
+                var node = document.importNode(fresh, true);
+                old.replaceWith(node);
+                node.querySelectorAll('script').forEach(function (s) {
+                    var run = document.createElement('script');
+                    for (var i = 0; i < s.attributes.length; i++) run.setAttribute(s.attributes[i].name, s.attributes[i].value);
+                    run.textContent = s.textContent;
+                    s.replaceWith(run);
+                });
+                try { if (window.MathJax && window.MathJax.typesetPromise) window.MathJax.typesetPromise([node]); } catch (e) {}
+                try { if (window.abmApplyAccessibilityFixes) window.abmApplyAccessibilityFixes(); } catch (e) {}
+                document.dispatchEvent(new CustomEvent('sphinx-persistence:activity-reset', { detail: { id: id } }));
+                var title = node.querySelector('.la-title') || node;
+                if (!title.hasAttribute('tabindex')) title.setAttribute('tabindex', '-1');
+                try { title.focus({ preventScroll: true }); } catch (e) {}
+                return true;
+            });
+    }
+
     function makeResetButton(card) {
+        var cardId = card.id;
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'progress-reset';
@@ -166,9 +210,13 @@
         btn.setAttribute('aria-label', 'Reset this activity');
         btn.title = 'Clear your saved answers for this activity and start over';
         btn.addEventListener('click', function () {
+            // The card may have been replaced by an earlier reset in place.
+            card = document.getElementById(cardId) || card;
+            var inPlace = canResetInPlace(card);
             var question = option('activityCheckboxes')
                 ? 'Clear your saved answers for this activity? Your "Mark as done" tick is kept.'
                 : 'Clear your saved answers for this activity?';
+            if (!inPlace) question += ' The page reloads, so other activities on this page that do not save their state start again.';
             if (!window.confirm(question)) return;
             var base = STORAGE_PREFIX + window.location.pathname;
             var dm = window.dataManager;
@@ -189,7 +237,11 @@
                     window.activityPersistence.sequences.delete(card.id);
                 }
             } catch (e) {}
-            window.location.reload();
+            if (!inPlace) { window.location.reload(); return; }
+            resetInPlace(cardId).then(function () {
+                // Saving was paused only for the clear; the other activities save again.
+                try { if (dm) dm.suppressAutoSave = false; } catch (e) {}
+            }, function () { window.location.reload(); });
         });
         return btn;
     }
