@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.3
+
+- The Reset button after an activity resets that activity in place. It swaps in a clean copy of the activity and runs its scripts again, so the other activities on the page keep their state. An activity with a canvas, a timer or page-wide listeners cannot be reset this way, so the page reloads, and the confirm question says that other activities may start again.
+- An activity that has its own reset control can name it in `data-persistence-reset`, for example `data-persistence-reset="#my-reset"`. Reset then clears the saved answers and presses that control, so the page does not reload.
+- Enter and Space on elements with `role="button"` are saved like clicks.
+- Focus stays inside the Reset dialog, and Escape closes it.
+
 ## 0.5.2
 
 - Clicks are no longer replayed into an area marked `data-persistence="off"` or into an activity listed in `persistence_activity_exclude_ids`. Before, only the recording of new clicks was skipped, so clicks saved earlier still came back: a deck of flip cards that a reader once turned over opened turned over on every visit.

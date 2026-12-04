@@ -171,6 +171,18 @@
     }
 
     /**
+     * An activity with its own reset control can name it in
+     * data-persistence-reset="#selector". Reset then clears the saved state and
+     * clicks that control, so the page does not reload and the other activities
+     * on the page keep their state.
+     */
+    function ownResetControl(card) {
+        var sel = card.getAttribute('data-persistence-reset');
+        if (!sel) return null;
+        try { return card.querySelector(sel); } catch (e) { return null; }
+    }
+
+    /**
      * Put the activity back in its state at page load: fetch this page again,
      * take the clean copy of the activity, swap it in and run its scripts. The
      * page's load-time fixes (accessibility-fixes.js) run again on the new copy.
@@ -212,7 +224,8 @@
         btn.addEventListener('click', function () {
             // The card may have been replaced by an earlier reset in place.
             card = document.getElementById(cardId) || card;
-            var inPlace = canResetInPlace(card);
+            var own = ownResetControl(card);
+            var inPlace = !!own || canResetInPlace(card);
             var question = option('activityCheckboxes')
                 ? 'Clear your saved answers for this activity? Your "Mark as done" tick is kept.'
                 : 'Clear your saved answers for this activity?';
@@ -238,6 +251,13 @@
                 }
             } catch (e) {}
             if (!inPlace) { window.location.reload(); return; }
+            if (own) {
+                own.click();
+                try { localStorage.removeItem(base + '__activity__' + card.id); } catch (e) {}
+                try { if (window.activityPersistence && window.activityPersistence.sequences) window.activityPersistence.sequences.delete(card.id); } catch (e) {}
+                try { if (dm) dm.suppressAutoSave = false; } catch (e) {}
+                return;
+            }
             resetInPlace(cardId).then(function () {
                 // Saving was paused only for the clear; the other activities save again.
                 try { if (dm) dm.suppressAutoSave = false; } catch (e) {}

@@ -108,7 +108,7 @@ With `persistence_activity_checkboxes: true`, every learning activity ends with 
 
 ### Reset button after each activity
 
-With `persistence_activity_reset: true`, every learning activity that is written in HTML ends with a "Reset" button. This button clears the saved answers of that one activity and reloads the page, so the reader can start the activity again. It keeps the "Mark as done" tick. Activities written as Markdown headings do not get this button, because they have no saved state of their own.
+With `persistence_activity_reset: true`, every learning activity that is written in HTML ends with a "Reset" button. This button clears the saved answers of that one activity and starts the activity again without reloading the page. It keeps the "Mark as done" tick. An activity with a canvas, a timer or page-wide listeners cannot be restarted this way, so the page reloads instead. If such an activity has its own reset control, name it in `data-persistence-reset`, for example `<div id="my-activity" data-learning-activity="true" data-persistence-reset="#my-reset">`. The button then presses that control and the page does not reload. Activities written as Markdown headings do not get this button, because they have no saved state of their own.
 
 ### Checkboxes on long pages
 

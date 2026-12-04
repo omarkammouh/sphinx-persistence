@@ -52,7 +52,7 @@ Other settings:
 import json
 from pathlib import Path
 
-__version__ = "0.5.2"
+__version__ = "0.5.3"
 
 _STATIC = Path(__file__).resolve().parent / "static"
 
