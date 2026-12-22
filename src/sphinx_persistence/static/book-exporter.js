@@ -158,7 +158,7 @@ class BookProgressManager {
                 schema: 'teachbooks-progress',
                 schemaVersion: 2,
                 bookId: this.getBookId(),
-                bookTitle: cfg.bookTitle,
+                bookTitle: window.sphinxPersistence.bookTitle,
                 exportDate: new Date().toISOString(),
                 totalItems: Object.keys(allData).length,
                 data: allData
