@@ -16,16 +16,16 @@
  *     data-manager.js persists the typed values; this adapter adds grading and
  *     show-answer state for them.
  *
- * Keys use the `abm_book_` prefix so the existing Reset / Export / Import flow
+ * Keys use the DataManager prefix so the existing Reset / Export / Import flow
  * (book-exporter.js + data-manager.js) covers question answers automatically.
  * It also saves grading: option footer feedback classes, the overall feedback
  * card shown after Submit, and show-answer mode. In show-answer mode the field
  * holds the correct answer, so the student's own math value is kept separately.
  *
- * One key per question: abm_book_<path>__question__<questionId>.
+ * One key per question: <prefix><path>__question__<questionId>.
  */
 (function () {
-  const PREFIX = 'abm_book_';
+  const PREFIX = window.dataManager.storagePrefix;
   const SAVE_DELAY = 300;
   const QUESTION_SELECTOR = 'div.multiple-choice[id], div.short-answer[id]';
   const FEEDBACK_CLASSES = ['correct', 'incorrect', 'show-answer', 'show-feedback', 'parsing-error'];

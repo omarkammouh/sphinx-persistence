@@ -78,11 +78,11 @@ The extension adds a disk icon to the page header, and it is on by default. The 
 
 Saved work lives in one browser on one computer. Export and Import move it between computers. Export downloads one file with all saved work in the whole book, and Import loads such a file back in. A student can work in the university library, export the file and continue at home. The file also works as a backup in case the browser clears its storage.
 
-The export file is a JSON file. It holds a format version (`schemaVersion`, now 2), the book id, the page title, the export date and the saved items. The book id comes from `persistence_book_id`. When that setting is empty, the extension reads a `<meta name="book-id">` tag, and otherwise it uses the website address.
+The export file is a JSON file. It holds a format version (`schemaVersion`, now 2), the book id, the book title, the export date and the saved items. The book title comes from Sphinx's `html_title`. The book id is the storage identifier: `persistence_book_id` when set, otherwise the detected book root path, such as `/` for a book on `https://domain.com/`, `/book1/` for a book on `https://domain.com/book1/` or `/book2/book1/` for a book on `https://domain.com/book2/book1/`.
 
 Import checks the file first. If the file comes from a different book, the reader sees a warning before anything changes. Code edits that no longer match the current version of the book are skipped.
 
-Reset lets a reader start over. It asks whether to clear only the current page ("Current Page Only") or the whole book ("Entire Book"). Then it deletes the saved work and reloads the page in its original state. It leaves other data of the website alone, with two exceptions on a shared web address that [Several books on one web address](#several-books-on-one-web-address) describes.
+Reset lets a reader start over. It asks whether to clear only the current page ("Current Page Only") or the whole book ("Entire Book"). Then it deletes the saved work and reloads the page in its original state.
 
 Turn the menu off with `persistence_toolbar: false`.
 
@@ -135,13 +135,19 @@ An HTML activity is saved through the reader's clicks, so an activity that the r
 
 ### Several books on one web address
 
-A browser keeps saved work per web address, such as `https://oit.tudelft.nl`. When several books are hosted under the same address, they share one storage space, and the extension cannot yet tell them apart. This has three effects:
+A browser shares storage between books on the same origin. The extension normally identifies each book from its deployed `_static` directory, so books at `https://domain.com/`, `https://domain.com/book1/` and `https://domain.com/book2/book1/` have separate saved work. Export, Import and Reset use the current book's saved work. Reset also clears H5P data without book scoping.
 
-- Export puts the saved work of all books on that address into one file.
-- Reset with "Entire Book" deletes the saved work of all books on that address. It also deletes saved H5P answers on that address.
-- All books on the address share the browser's limit of about 5 MB.
+To choose the storage identifier yourself, set a unique `persistence_book_id` for each book:
 
-Pages do not mix, because the extension saves each page under its own path. A book that has its own web address, such as a GitHub Pages site, is not affected. A fix that keeps each book's saved work apart is planned.
+```yaml
+sphinx:
+  config:
+    persistence_book_id: "book1-2026"
+```
+
+An explicit ID is needed when the scripts are served from a different origin, and is recommended when books share a `_static` directory. All books on the same origin still share the browser's storage limit, typically about 5 MB.
+
+Keep the ID or deployed book root stable: changing it starts a separate storage space, and existing saved work and exports are not migrated. Code edits saved by older versions are not restored automatically.
 
 ### Changes to your book
 
@@ -183,7 +189,7 @@ The table lists every setting in the order of this README.
 | `persistence_activity_checkboxes` | `false` | Adds a "Mark as done" checkbox after every learning activity. |
 | `persistence_activity_reset` | `false` | Adds a "Reset" button after every learning activity written in HTML. |
 | `persistence_part_heading_pages` | `""` | Adds a "Mark as done" checkbox after numbered part headings on pages whose address matches this pattern, for example `"chapter_3\|chapter_4"`. |
-| `persistence_book_id` | `""` | Gives your book a name. When a reader imports a file from a different book, they see a warning. Without a name, the extension uses the website address. |
+| `persistence_book_id` | `""` | Overrides the automatically detected storage scope and identifies exports. Use a unique ID for each book. |
 
 ## Good to know
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Saved work, exports, imports and resets are scoped to the deployed book root; a unique `persistence_book_id` overrides it. H5P reset behavior remains unscoped. Changing the scope does not migrate existing work; code edits from older versions are not restored automatically.
+- Exports use the book title from Sphinx instead of the current page title.
+
 ## 0.5.3
 
 - The Reset button after an activity resets that activity in place. It swaps in a clean copy of the activity and runs its scripts again, so the other activities on the page keep their state. An activity with a canvas, a timer or page-wide listeners cannot be reset this way, so the page reloads, and the confirm question says that other activities may start again.

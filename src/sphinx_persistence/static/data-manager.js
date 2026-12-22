@@ -6,7 +6,12 @@
 
 class DataManager {
     constructor() {
-        this.storagePrefix = 'abm_book_';
+        this.bookId = this.getStorageBookId();
+        let encodedId = encodeURIComponent(this.bookId);
+        // Avoid colliding with the original code-cell prefix.
+        if (encodedId === 'thebe_code') encodedId = '%74hebe_code';
+        this.storagePrefix = `${encodedId}_`;
+        this.codeCellPrefix = `thebe_code_id:${encodedId}:`;
         this.saveDelay = 500; // 500ms delay for auto-save of typed and slider input
         this.saveTimeouts = new Map();
         this.pendingValues = new Map(); // storageKey -> value waiting for its delayed save
@@ -18,14 +23,29 @@ class DataManager {
         // "removes" them. Checked at fire time so it also covers debounced saves.
         this.suppressAutoSave = false;
 
-        // Single source of truth for which localStorage keys this book owns.
-        // managedPrefixes are the live schemes; legacyPrefixes are old schemes
-        // that reset should clean up but nothing re-creates.
-        this.codeCellPrefix = 'thebe_code_';          // owned by thebe-code-persistence.js
-        this.managedPrefixes = ['abm_book_', 'thebe_code_'];
-        this.legacyPrefixes = ['book_', 'code_cell_'];
-
         this.init();
+    }
+
+    getStorageBookId() {
+        const bookId = (window.sphinxPersistence || {}).bookId;
+        if (bookId) return bookId;
+
+        const script = document.currentScript;
+        if (!script || !script.src) return this.storageScopeError();
+
+        const scriptUrl = new URL(script.src, window.location.href);
+        if (scriptUrl.origin !== window.location.origin ||
+            !scriptUrl.pathname.endsWith('/_static/data-manager.js')) {
+            return this.storageScopeError();
+        }
+        return new URL('../', scriptUrl).pathname;
+    }
+
+    storageScopeError() {
+        const message = 'Unable to identify book storage. Set persistence_book_id to enable saving.';
+        if (document.body) this.showResetNotification(message);
+        else document.addEventListener('DOMContentLoaded', () => this.showResetNotification(message), { once: true });
+        throw new Error(message);
     }
 
     init() {
@@ -342,23 +362,28 @@ class DataManager {
         this.pendingValues.clear();
     }
 
-    /**
-     * True when a storage key belongs to the current page. Form keys keep the
-     * literal pathname (with slashes); code keys encode it with slashes turned
-     * into underscores, so we test both encodings.
-     */
     keyBelongsToCurrentPage(key) {
         const path = window.location.pathname;
-        return key.includes(path) || key.includes(path.replace(/\//g, '_'));
+        return key.startsWith(this.storagePrefix + path + '_') ||
+            key.startsWith(this.codeCellPrefix + path + '__');
+    }
+
+    isFormKey(key) {
+        return key.startsWith(this.storagePrefix + '/');
+    }
+
+    isCodeKey(key) {
+        return key.startsWith(this.codeCellPrefix + '/');
+    }
+
+    keyBelongsToBook(key) {
+        return this.isFormKey(key) || this.isCodeKey(key);
     }
 
     /**
-     * Single routine that decides which localStorage keys a reset should remove.
-     * scope: 'page' (current page only) or 'book' (everything we manage).
-     * Covers live prefixes (forms + code) AND legacy schemes, plus H5P for book.
+     * Collect keys belonging to the current page or the current book.
      */
     collectKeysToRemove(scope) {
-        const prefixes = [...this.managedPrefixes, ...this.legacyPrefixes];
         const keys = [];
 
         for (let i = 0; i < localStorage.length; i++) {
@@ -366,30 +391,17 @@ class DataManager {
             if (!key) continue;
 
             // Never touch GitHub auth tokens.
-            if (key.includes('github_token') || key.includes('github_username')) {
+            const belongsToBook = this.keyBelongsToBook(key);
+            const keySuffix = belongsToBook
+                ? key.slice(this.isFormKey(key) ? this.storagePrefix.length : this.codeCellPrefix.length)
+                : key;
+            if (keySuffix.includes('github_token') || keySuffix.includes('github_username')) {
                 continue;
             }
 
-            // Bookkeeping, not user progress: the one-time migration flag from
-            // thebe-code-persistence.js. If reset deletes it, the next page load
-            // re-creates it, so every book reset reports "1 item" even when the
-            // book is already empty. Skip it so the count reflects real data.
-            if (key.startsWith('abm_book_codekey_migrated')) {
-                continue;
-            }
-
-            const matchesPrefix = prefixes.some(p => key.startsWith(p));
             const isH5P = key.startsWith('h5p-') || key.includes('h5p') || key.startsWith('H5P');
-
-            if (scope === 'book') {
-                if (matchesPrefix || isH5P) {
-                    keys.push(key);
-                }
-            } else { // 'page'
-                // H5P keys aren't page-scoped, so only book reset clears them.
-                if (matchesPrefix && this.keyBelongsToCurrentPage(key)) {
-                    keys.push(key);
-                }
+            if (scope === 'book' ? belongsToBook || isH5P : belongsToBook && this.keyBelongsToCurrentPage(key)) {
+                keys.push(key);
             }
         }
         return keys;
@@ -422,7 +434,7 @@ class DataManager {
         
         for (let i = 0; i < localStorage.length; i++) {
             const key = localStorage.key(i);
-            if (key.startsWith(this.storagePrefix)) {
+            if (key && this.isFormKey(key)) {
                 totalKeys++;
                 const value = localStorage.getItem(key);
                 totalSize += (key.length + value.length) * 2; // Rough size in bytes
@@ -465,7 +477,7 @@ class DataManager {
         // dead for the rest of the session. No-op in the normal 800ms-reload case.
         setTimeout(() => { this.suppressAutoSave = false; }, 5000);
 
-        // Remove all managed/legacy keys for this page (forms + code), counting
+        // Remove managed keys for this page (forms + code), counting
         // only the keys that actually existed.
         const removed = this.removeKeys(this.collectKeysToRemove('page'));
 
@@ -473,8 +485,8 @@ class DataManager {
         this.clearCurrentPageForms();
 
         // Reload so the cleared state is fully reflected: code cells revert to
-        // their original source (no saved key -> original <pre>), and outputs,
-        // form fields and H5P reset too. Arm the code-persistence module first so
+        // their original source (no saved key -> original <pre>), and outputs
+        // and form fields reset too. Arm the code-persistence module first so
         // the impending unload can't re-save (resurrect) the keys we just cleared,
         // and drop thebe's "leave site?" prompt since this reload is intentional.
         if (window.thebeCodePersistence) {
@@ -498,8 +510,7 @@ class DataManager {
         // dead for the rest of the session. No-op in the normal 800ms-reload case.
         setTimeout(() => { this.suppressAutoSave = false; }, 5000);
 
-        // Remove ALL managed/legacy keys (forms + code) plus H5P, counting only
-        // the keys that actually existed.
+        // Remove this book's managed keys and H5P keys, counting only keys that existed.
         const keysToRemove = this.collectKeysToRemove('book');
         const removed = this.removeKeys(keysToRemove);
 
@@ -585,7 +596,7 @@ class DataManager {
                 } else if (element.tagName.toLowerCase() === 'input' || element.tagName.toLowerCase() === 'textarea') {
                     element.value = '';
                 } else {
-                    // For H5P and other interactive elements, reset data attributes
+                    // For interactive elements, reset data attributes.
                     if (element.hasAttribute('data-value')) {
                         element.removeAttribute('data-value');
                     }
@@ -600,10 +611,9 @@ class DataManager {
                 // Trigger change events for all elements
                 element.dispatchEvent(new Event('change', { bubbles: true }));
                 element.dispatchEvent(new Event('input', { bubbles: true }));
-                
+
                 // For H5P elements, try to trigger their reset methods
                 if (element.id && element.id.includes('h5p')) {
-                    // Try to reset H5P content if methods are available
                     if (window.H5P && window.H5P.instances) {
                         window.H5P.instances.forEach(instance => {
                             if (instance.reset && typeof instance.reset === 'function') {
@@ -625,10 +635,10 @@ class DataManager {
      * Clear localStorage for current page immediately
      */
     clearCurrentPageLocalStorage() {
-        // Managed + legacy keys for this page (forms + code), via the shared routine.
+        // Managed keys for this page (forms + code), via the shared routine.
         const keysToRemove = this.collectKeysToRemove('page');
 
-        // Plus H5P keys (not page-scoped, but safe to clear when resetting a page).
+        // H5P keys are not page-scoped.
         for (let i = 0; i < localStorage.length; i++) {
             const key = localStorage.key(i);
             if (key && (key.startsWith('h5p-') || key.includes('h5p') || key.startsWith('H5P'))) {
