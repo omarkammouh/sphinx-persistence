@@ -58,7 +58,7 @@ Turn it off with `persistence_code_cells: false`.
 
 ### Quiz answers
 
-The extension saves answers to TeachBooks-Questions quizzes. It saves which option the reader picked in a multiple-choice question and what they typed into a math answer field. When the reader reloads the page, the answer is selected again. The extension does not show the feedback (correct or incorrect) again, so the reader presses Check to see it.
+The extension saves answers to TeachBooks-Questions quizzes. It saves which option the reader picked in a multiple-choice question and what they typed into a math answer field. When the reader reloads the page, the answer is selected again. If the reader had pressed Check, the feedback (correct or incorrect) comes back as well.
 
 Turn it off with `persistence_questions: false`.
 
@@ -127,8 +127,8 @@ Each item below was tested in a TeachBooks book: the item was filled in or click
 | Dropdown lists, also with several choices | Drag-and-drop moves in an HTML activity |
 | Sliders, number, date and colour fields | Canvas animations and games, on purpose: they start again |
 | Code edited in live code cells | The output of code cells: run the cell again to see it |
-| TeachBooks-Questions answers: single choice, several choices, text and math answers | The feedback after a quiz answer: press Check again |
-| HTML activities that the reader works with by clicking, also when the activity shuffles its items on each load | Which tab of a tab set is open, and whether a dropdown (`{dropdown}`) is open |
+| TeachBooks-Questions answers: single choice, several choices, text and math answers | Which tab of a tab set is open, and whether a dropdown (`{dropdown}`) is open |
+| HTML activities that the reader works with by clicking, also when the activity shuffles its items on each load | |
 | "Mark as done" checkboxes, the page checkbox and the sidebar circles | |
 
 An HTML activity is saved through the reader's clicks, so an activity that the reader works with by dragging or typing into elements that are not form fields loses that work. Form fields inside an activity are saved like any other form field. Interactive widgets in live code (ipywidgets) were not tested.
@@ -150,7 +150,7 @@ Pages do not mix, because the extension saves each page under its own path. A bo
 
 ### Theme
 
-The extension is built for books that use the TeachBooks or sphinx-book-theme page layout. The menu with Export, Import and Reset goes into that theme's page header. With another theme, the disk icon floats in the bottom-right corner of the page, and the progress controls do not appear.
+The extension is built for books that use the TeachBooks or sphinx-book-theme page layout. The menu with Export, Import and Reset goes into that theme's page header. With another theme, the progress icon floats in the bottom-right corner of the page, and the progress controls do not appear.
 
 ## Settings
 
@@ -177,7 +177,7 @@ The table lists every setting in the order of this README.
 | `persistence_questions` | `true` | Saves TeachBooks-Questions answers. |
 | `persistence_activities` | `true` | Saves custom HTML activities. |
 | `persistence_activity_exclude_ids` | `[]` | Lists the ids of HTML activities that should never be saved, such as timed games. |
-| `persistence_toolbar` | `true` | Shows a menu with Export, Import and Reset behind a disk icon in the page header. |
+| `persistence_toolbar` | `true` | Shows a menu with Export, Import and Reset behind a progress icon in the page header. |
 | `persistence_page_checkbox` | `false` | Adds a "Mark this section as complete" checkbox at the end of every page. |
 | `persistence_sidebar_ticks` | `false` | Adds a circle next to every page in the sidebar. The reader clicks it to mark the page as done, and it shows a tick when the page is done. |
 | `persistence_activity_checkboxes` | `false` | Adds a "Mark as done" checkbox after every learning activity. |

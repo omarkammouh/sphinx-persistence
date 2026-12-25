@@ -1,6 +1,6 @@
 /**
  * Export, Import and Reset
- * Adds a menu to the page header, behind a disk icon, with three actions:
+ * Adds a menu to the page header, behind a progress icon, with three actions:
  * Export downloads all saved work as one JSON file, Import loads such a file
  * back in, and Reset clears saved work for the current page or the whole book.
  */
@@ -25,7 +25,7 @@ class BookProgressManager {
             return;
         }
 
-        // One header button (a disk icon) opens a menu with the three actions,
+        // One header button (a progress icon) opens a menu with the three actions,
         // each with its name, so the header stays short and readers can see what
         // each action does. The menu docks into the article header's button bar
         // (next to Live Code / GitHub / download) and uses the theme's own

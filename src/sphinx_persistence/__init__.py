@@ -22,7 +22,7 @@ Saving:
 Header toolbar:
 
 - ``persistence_toolbar`` (bool, True): a menu in the page header, behind a
-  disk icon, with Export, Import and Reset.
+  progress icon, with Export, Import and Reset.
 
 Progress controls added to the page:
 
