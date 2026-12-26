@@ -23,10 +23,10 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/omarkammouh/sphinx-persistence"
-Repository = "https://github.com/omarkammouh/sphinx-persistence"
-Issues = "https://github.com/omarkammouh/sphinx-persistence/issues"
-Changelog = "https://github.com/omarkammouh/sphinx-persistence/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/TeachBooks/sphinx-persistence"
+Repository = "https://github.com/TeachBooks/sphinx-persistence"
+Issues = "https://github.com/TeachBooks/sphinx-persistence/issues"
+Changelog = "https://github.com/TeachBooks/sphinx-persistence/blob/main/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 where = ["src"]

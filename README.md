@@ -13,7 +13,7 @@ You need to add two lines and then rebuild your book.
 1. Add this line to your book's `requirements.txt`:
 
    ```
-   sphinx-persistence @ git+https://github.com/omarkammouh/sphinx-persistence
+   sphinx-persistence @ git+https://github.com/TeachBooks/sphinx-persistence
    ```
 
 2. Add the extension to your book's `_config.yml`:
@@ -209,7 +209,7 @@ The table lists every setting in the order of this README.
 
 ## Contribute
 
-Found a problem or have an idea? Open an [issue](https://github.com/omarkammouh/sphinx-persistence/issues), or fork the repository and open a pull request. Please describe what you did, what you expected and what happened, and name your browser.
+Found a problem or have an idea? Open an [issue](https://github.com/TeachBooks/sphinx-persistence/issues), or fork the repository and open a pull request. Please describe what you did, what you expected and what happened, and name your browser.
 
 The JavaScript files are in `src/sphinx_persistence/static/`. Sphinx serves the installed copy of the package. So after you edit a file, reinstall the package from your checkout before you rebuild the book you test with:
 
