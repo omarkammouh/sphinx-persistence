@@ -36,9 +36,8 @@ Progress controls added to the page:
   ``.la-title``, or a heading that starts with "Learning activity:").
 - ``persistence_activity_reset`` (bool, False): a "Reset" button after every
   learning activity that clears only that activity.
-- ``persistence_part_heading_pages`` (str, ""): JS regex matched against
-  ``location.pathname``; on matching pages, numbered second-level (h2) part headings
-  ("3.1.1: ...") also receive a "Mark as done" checkbox. Empty means off.
+
+The ``checkmark`` role (checkmark.py) adds a checkbox where the author types it.
 
 Other settings:
 
@@ -50,6 +49,8 @@ Other settings:
 
 import json
 from pathlib import Path
+
+from . import checkmark
 
 __version__ = "0.5.3"
 
@@ -67,16 +68,6 @@ _MODULES = (
     ("persistence_code_cells", "thebe-code-persistence.js"),
     ("persistence_questions", "teachbook-questions-persistence.js"),
     ("persistence_activities", "activity-persistence.js"),
-)
-
-# Options that each switch on one kind of progress control. The file
-# progress-checkboxes.js loads when at least one of them is on.
-_PROGRESS_OPTIONS = (
-    "persistence_page_checkbox",
-    "persistence_sidebar_ticks",
-    "persistence_activity_checkboxes",
-    "persistence_activity_reset",
-    "persistence_part_heading_pages",
 )
 
 
@@ -107,7 +98,6 @@ def _on_builder_inited(app):
         "sidebarTicks": bool(config.persistence_sidebar_ticks),
         "activityCheckboxes": bool(config.persistence_activity_checkboxes),
         "activityReset": bool(config.persistence_activity_reset),
-        "partHeadingPages": config.persistence_part_heading_pages,
     }
     generated = Path(app.doctreedir) / "sphinx_persistence_static"
     generated.mkdir(parents=True, exist_ok=True)
@@ -123,8 +113,9 @@ def _on_builder_inited(app):
         if option is None or getattr(config, option):
             app.add_js_file(filename)
 
-    if any(getattr(config, option) for option in _PROGRESS_OPTIONS):
-        app.add_js_file("progress-checkboxes.js")
+    # Always on: it draws the checkboxes of the checkmark role. The other progress
+    # controls in this file have their own switches.
+    app.add_js_file("progress-checkboxes.js")
 
 
 def setup(app):
@@ -139,11 +130,11 @@ def setup(app):
     app.add_config_value("persistence_sidebar_ticks", False, "html")
     app.add_config_value("persistence_activity_checkboxes", False, "html")
     app.add_config_value("persistence_activity_reset", False, "html")
-    app.add_config_value("persistence_part_heading_pages", "", "html")
     # Other settings.
     app.add_config_value("persistence_activity_exclude_ids", [], "html")
     app.add_config_value("persistence_book_id", "", "html")
 
+    checkmark.setup(app)
     app.connect("builder-inited", _on_builder_inited)
 
     return {

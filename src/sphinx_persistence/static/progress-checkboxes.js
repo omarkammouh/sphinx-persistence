@@ -13,8 +13,9 @@
  *   3. A "Mark as done" checkbox below each explicitly classified Learning
  *      Activity (persistence_activity_checkboxes).
  *   4. A "Reset" button below each Learning Activity (persistence_activity_reset).
- *   5. A "Mark as done" checkbox after numbered part headings on chosen pages
- *      (persistence_part_heading_pages).
+ *
+ * It also draws the checkboxes that the author types with the checkmark role
+ * (checkmark.py). Those are in the page's HTML already and need no switch.
  *
  * These are ordinary <input type="checkbox"> elements with a STABLE, deterministic
  * id, so the existing DataManager (data-manager.js) picks them up automatically and
@@ -31,7 +32,6 @@
     var STORAGE_PREFIX = window.dataManager.storagePrefix;
     var PAGE_READ_ID = 'progress-page-read';   // id of the per-page checkbox
     var ACTIVITY_PREFIX = 'progress-act-';     // id prefix for per-activity checkboxes
-    var PART_PREFIX = 'progress-part-';        // id prefix for per-part checkboxes (ch3/ch4)
 
     /**
      * Read one on/off switch from the build-time config (window.sphinxPersistence,
@@ -55,6 +55,14 @@
             .replace(/[^a-z0-9]+/g, '-')              // non-alphanumerics -> hyphen
             .replace(/^-+|-+$/g, '')                  // trim stray hyphens
             .slice(0, 60) || 'activity';
+    }
+
+    /** Keep the class that styles a ticked control in step with a typed checkbox. */
+    function showState(label) {
+        var box = label.querySelector('input');
+        var sync = function () { label.classList.toggle('is-checked', box.checked); };
+        box.addEventListener('change', sync);
+        sync(); // DataManager may have restored the tick already
     }
 
     /**
@@ -116,8 +124,8 @@
      * A Learning Activity is normally a self-contained {raw} html activity
      * wrapped in <div id="…"> whose title is a non-heading leaf (e.g.
      * <div class="schw-h">), so the nearest div[id] ancestor IS the activity card,
-     * drop the control just beneath it. A "part" heading, or the rare
-     * Markdown-heading activity, has no such wrapper, so fall back to the end of
+     * drop the control just beneath it. The rare
+     * Markdown-heading activity has no such wrapper, so fall back to the end of
      * its enclosing <section>. Keeping the control OUTSIDE the widget wrapper also
      * keeps it clear of activity-persistence.js, which records clicks inside
      * div[id] widgets. Position never affects persistence, the checkbox id comes
@@ -138,8 +146,8 @@
 
     /**
      * The self-contained {raw} html activity card (<div id="…">) a title belongs to,
-     * or null for a Markdown-heading activity / a numbered "part" heading (which
-     * have no widget wrapper and therefore no per-activity saved state to reset).
+     * or null for a Markdown-heading activity (which
+     * has no widget wrapper and therefore no per-activity saved state to reset).
      */
     function activityCard(titleEl) {
         if (/^H[1-6]$/.test(titleEl.tagName)) return null;
@@ -267,7 +275,7 @@
     /**
      * Wrap the "Mark as done" checkbox and (when the activity has a card) a
      * "Reset" button into one inline action bar, so both sit together at the end of
-     * the activity. Heading/part activities have no card, so they get the bare
+     * the activity. Heading activities have no card, so they get the bare
      * checkbox.
      */
     function withReset(titleEl, control) {
@@ -341,47 +349,6 @@
         wrap.className = 'progress-page';
         wrap.appendChild(makeControl(PAGE_READ_ID, 'Mark this section as complete', 'page'));
         article.appendChild(wrap);
-    }
-
-    /**
-     * Long, multi-part walkthrough pages can get a "Mark as done" checkbox at
-     * the end of each top-level numbered "part" (just before the next part
-     * begins) so a student can see how far they have worked through a page.
-     * Which pages qualify is set by the `persistence_part_heading_pages` Sphinx
-     * option, a JS regex matched against the pathname (empty = feature off).
-     * A part is an <h2> whose text starts with a dotted section number, e.g.
-     * "## 3.1.1: Setting up the model" or "## 4.1.1.1: The base model".
-     * The page-title <h1> is already covered by the page checkbox, and deeper
-     * <h3>+ subsections are skipped to keep the page uncluttered. The ids are
-     * stable, so DataManager persists them for free, exactly like the activity
-     * boxes above.
-     */
-    function attachPartCheckboxes() {
-        var cfg = window.sphinxPersistence || {};
-        if (!cfg.partHeadingPages) return;
-        var partRe;
-        try { partRe = new RegExp(cfg.partHeadingPages); } catch (e) { return; }
-        if (!partRe.test(window.location.pathname || '')) return;
-
-        var headings = document.querySelectorAll('article.bd-article h2');
-        var usedSlugs = Object.create(null);
-
-        headings.forEach(function (el) {
-            if (el.dataset.progressAttached) return;              // idempotent
-            // Heading text minus the trailing "#"/"¶" headerlink Sphinx appends.
-            var t = (el.textContent || '').replace(/[#¶]\s*$/, '').trim();
-            // A "part" starts with a dotted section number ("3.1.1: …",
-            // "4.1.1.1: …"); unnumbered <h2>s such as "Key takeaways" are not parts.
-            if (!/^\d+(\.\d+)+[.:]?\s/.test(t)) return;
-
-            var slug = slugify(t);
-            usedSlugs[slug] = (usedSlugs[slug] || 0) + 1;
-            if (usedSlugs[slug] > 1) slug += '-' + usedSlugs[slug];
-
-            el.dataset.progressAttached = '1';
-            var control = makeControl(PART_PREFIX + slug, 'Mark as done', 'activity');
-            placeControlAtEnd(el, withReset(el, control));
-        });
     }
 
     /**
@@ -515,6 +482,9 @@
             '.progress-check.is-checked{background:rgba(0,166,214,.14);border-color:var(--abm-primary,#00A6D6);color:var(--abm-primary-dark,#0C2340);}',
             '.progress-check.is-checked .progress-check__label{font-weight:600;}',
             '.progress-check--page{margin-top:1.5rem;}',
+            // Checkboxes typed by the author: alone in a paragraph, or inside a sentence
+            '.progress-check--part{margin:.5rem 0 0;}',
+            '.progress-check--inline{margin:.1rem .15rem;padding:.1rem .55rem;}',
             '.progress-page{margin-top:2.5rem;padding-top:1rem;border-top:1px solid var(--abm-border,#e1e4e8);}',
             // End-of-activity action bar: "Mark as done" + "Reset" together
             '.progress-actions{display:inline-flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.5rem 0 1rem;}',
@@ -550,8 +520,8 @@
 
     function init() {
         injectStyles();
+        document.querySelectorAll('label.progress-check').forEach(showState);
         if (option('activityCheckboxes') || option('activityReset')) attachActivityCheckboxes();
-        attachPartCheckboxes();
         if (option('pageCheckbox')) attachPageCheckbox();
         // The sidebar map reads localStorage, which DataManager may still be
         // restoring on load; run once now and once after load to catch late writes.
