@@ -30,17 +30,14 @@
  *     widgets by root id; `data-persistence="off"` on an element skips the
  *     clicks inside it. Both apply to recording and to replay.
  *
- * Storage: one key per widget, `abm_book_<pathname>__activity__<rootId>`, holding
- * the ordered click sequence. The `abm_book_` prefix means the existing
- * Export / Import / Reset flow (book-exporter.js + data-manager.js) already
- * covers activity progress with no extra code.
+ * Storage: one key per widget, using the DataManager prefix and pathname.
  */
 (function () {
   'use strict';
 
   var CONFIG = window.sphinxPersistence || {};
 
-  var PREFIX = 'abm_book_';
+  var PREFIX = window.dataManager.storagePrefix;
   var SAVE_DELAY = 400;          // debounce (ms) after a click before persisting
   var MAX_EVENTS = 400;          // cap the stored sequence per widget (storage guard)
   // Root ids to never persist (e.g. timed quiz-games). Configured via the

@@ -28,9 +28,7 @@
 (function () {
     'use strict';
 
-    // Must match DataManager.storagePrefix so we can read the same keys back when
-    // ticking the sidebar. Kept in one place.
-    var STORAGE_PREFIX = 'abm_book_';
+    var STORAGE_PREFIX = window.dataManager.storagePrefix;
     var PAGE_READ_ID = 'progress-page-read';   // id of the per-page checkbox
     var ACTIVITY_PREFIX = 'progress-act-';     // id prefix for per-activity checkboxes
     var PART_PREFIX = 'progress-part-';        // id prefix for per-part checkboxes (ch3/ch4)

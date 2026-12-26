@@ -27,7 +27,7 @@
  * Cell identity is positional: the index among `.thebe, .cell` containers in
  * document order, the exact selector/order thebe uses to assign `codecell{N}`
  * ids at activation, so the restore index and the save index always agree.
- * Canonical key: `thebe_code_${location.pathname}__${index}`. Each saved value
+ * Canonical key: `<book prefix>${location.pathname}__${index}`. Each saved value
  * is a small JSON envelope `{v:2, code, origin}`, where `origin` is a hash of the
  * cell's *pristine* source captured at load. On restore we only inject the saved
  * code when `origin` still matches the current pristine source, so if the author
@@ -47,7 +47,7 @@ const SKIP_TAGS = ['tag_read-only', 'tag_thebe-remove-input-init'];
 
 class ThebeCodePersistence {
     constructor() {
-        this.storagePrefix = 'thebe_code_';
+        this.storagePrefix = window.dataManager.codeCellPrefix;
         this.saveDelay = 400;
         this.saveTimeouts = new Map();
         // While true, ALL saves no-op (debounced saves AND the unload flush). Set
@@ -165,7 +165,6 @@ class ThebeCodePersistence {
         const start = () => {
             this.staticCellCount = this.getCodeCells().length;
             this.captureOriginHashes();   // record pristine source before restore overwrites it
-            this.migrateLegacyKeys();
             this.restoreAll();
             this.watchForEditors();
             this.attachFlushHandlers();
@@ -338,7 +337,7 @@ class ThebeCodePersistence {
         const out = {};
         for (let i = 0; i < localStorage.length; i++) {
             const key = localStorage.key(i);
-            if (key && key.startsWith(this.storagePrefix)) {
+            if (key && key.startsWith(this.storagePrefix) && window.dataManager.keyBelongsToBook(key)) {
                 out[key] = localStorage.getItem(key);
             }
         }
@@ -348,7 +347,7 @@ class ThebeCodePersistence {
     importCodeKeys(data) {
         let imported = 0;
         Object.entries(data || {}).forEach(([key, value]) => {
-            if (key.startsWith(this.storagePrefix)) {
+            if (key.startsWith(this.storagePrefix) && window.dataManager.keyBelongsToBook(key)) {
                 localStorage.setItem(key, value);
                 imported++;
             }
@@ -369,7 +368,7 @@ class ThebeCodePersistence {
         const keys = [];
         for (let i = 0; i < localStorage.length; i++) {
             const key = localStorage.key(i);
-            if (key && key.startsWith(prefix)) keys.push(key);
+            if (key && key.startsWith(prefix) && window.dataManager.keyBelongsToBook(key)) keys.push(key);
         }
         keys.forEach(k => localStorage.removeItem(k));
         return keys.length;
@@ -390,40 +389,6 @@ class ThebeCodePersistence {
         // saving so it isn't dead for the rest of the session. No-op normally
         // (the page is gone well before this fires).
         setTimeout(() => { this.suppressSave = false; }, 5000);
-    }
-
-    // ---- One-time migration of old key schemes -----------------------------
-
-    /**
-     * Older versions wrote `code_cell_*` keys and `thebe_code_..._<selector>_<id>`
-     * keys that don't match the canonical `${path}__${index}` shape. Remove the
-     * stale ones for this page so they don't linger or inflate reset counts.
-     */
-    migrateLegacyKeys() {
-        const flag = 'abm_book_codekey_migrated_v3';
-        if (localStorage.getItem(flag)) return;
-
-        // A canonical key is `thebe_code_<path>__<index>` for ANY page. Test that
-        // shape globally so we only drop genuinely malformed thebe keys, never a
-        // valid saved cell from another page (the earlier per-page check wrongly
-        // matched, and would have wiped other pages' code).
-        const canonicalRe = /^thebe_code_.+__\d+$/;
-        const toRemove = [];
-        for (let i = 0; i < localStorage.length; i++) {
-            const key = localStorage.key(i);
-            if (!key) continue;
-            const isLegacyCodeCell = key.startsWith('code_cell_');
-            const isNonCanonicalThebe =
-                key.startsWith(this.storagePrefix) && !canonicalRe.test(key);
-            if (isLegacyCodeCell || isNonCanonicalThebe) {
-                toRemove.push(key);
-            }
-        }
-        toRemove.forEach(k => localStorage.removeItem(k));
-        localStorage.setItem(flag, '1');
-        if (toRemove.length) {
-            console.log(`[thebe-persist] migrated/removed ${toRemove.length} legacy code key(s)`);
-        }
     }
 }
 

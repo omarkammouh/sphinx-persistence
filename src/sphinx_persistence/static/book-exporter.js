@@ -119,17 +119,8 @@ class BookProgressManager {
         else window.addEventListener('DOMContentLoaded', place);
     }
 
-    /**
-     * A best-effort identifier for this book, used only to warn when a progress
-     * file came from a different book. Prefers the `persistence_book_id` Sphinx
-     * option, then an explicit <meta name="book-id"> (authors can add one via
-     * html_meta), else falls back to the host.
-     */
     getBookId() {
-        const cfg = window.sphinxPersistence || {};
-        if (cfg.bookId) return cfg.bookId;
-        const meta = document.querySelector('meta[name="book-id"]');
-        return (meta && meta.content) || window.location.host || 'unknown-book';
+        return window.dataManager.bookId;
     }
 
     exportProgress() {
@@ -139,13 +130,12 @@ class BookProgressManager {
                 window.dataManager.flushPendingSaves();
             }
 
-            // Collect all saved form data (abm_book_*).
+            // Collect all saved form and activity data.
             const allData = {};
-            const storagePrefix = 'abm_book_';
 
             for (let i = 0; i < localStorage.length; i++) {
                 const key = localStorage.key(i);
-                if (key.startsWith(storagePrefix)) {
+                if (key && window.dataManager.isFormKey(key)) {
                     const value = localStorage.getItem(key);
                     try {
                         allData[key] = JSON.parse(value);
@@ -165,10 +155,10 @@ class BookProgressManager {
             // file from an older book build or a different book and warn instead of
             // silently writing keys that no longer line up.
             const exportData = {
-                schema: 'abm-book-progress',
+                schema: 'teachbooks-progress',
                 schemaVersion: 2,
                 bookId: this.getBookId(),
-                bookTitle: document.title || 'ABM Book Progress',
+                bookTitle: window.sphinxPersistence.bookTitle,
                 exportDate: new Date().toISOString(),
                 totalItems: Object.keys(allData).length,
                 data: allData
@@ -197,7 +187,7 @@ class BookProgressManager {
                 if (!importData.data || typeof importData.data !== 'object') {
                     throw new Error('Invalid file format');
                 }
-                // Version check: accept legacy (no schemaVersion) as v1; warn but
+                // Version check: accept legacy (no schemaVersion); warn but
                 // proceed best-effort if the file is newer than we understand.
                 if (importData.schemaVersion && importData.schemaVersion > 2) {
                     this.showNotification('This file is from a newer version; importing best-effort.', 'error');
@@ -210,16 +200,14 @@ class BookProgressManager {
                 let importCount = 0;
                 let codeCellCount = 0;
                 let skippedCount = 0;
+                let otherBookCount = 0;
 
-                // Import all data to localStorage. Form data (abm_book_*) and
-                // live-code cells (thebe_code_*) are both stored as-is; the
-                // post-import reload triggers code restore via inject-before-activation.
-                // Legacy `currentCodeCells` blocks from old exports are ignored.
+                // Import only keys belonging to this book's storage scope.
                 Object.entries(importData.data).forEach(([key, value]) => {
                     if (key === 'currentCodeCells') {
                         return; // legacy format, no longer supported, skip safely
                     }
-                    if (key.startsWith('thebe_code_')) {
+                    if (window.dataManager.isCodeKey(key)) {
                         // If the entry targets a cell on THIS page whose source has
                         // changed since export, skip it and do not restore stale
                         // code into the wrong cell. Other pages are validated lazily
@@ -231,9 +219,11 @@ class BookProgressManager {
                         }
                         localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
                         codeCellCount++;
-                    } else if (key.startsWith('abm_book_')) {
+                    } else if (window.dataManager.isFormKey(key)) {
                         localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
                         importCount++;
+                    } else {
+                        otherBookCount++;
                     }
                 });
 
@@ -243,6 +233,14 @@ class BookProgressManager {
                 }
                 if (skippedCount > 0) {
                     message += ` ${skippedCount} skipped (book changed).`;
+                }
+                if (otherBookCount > 0) {
+                    message += ` ${otherBookCount} skipped (different storage scope).`;
+                }
+
+                if (otherBookCount > 0 && importCount + codeCellCount === 0) {
+                    this.showNotification(`No progress imported. ${otherBookCount} items skipped (different storage scope).`, 'error');
+                    return;
                 }
 
                 this.showNotification(message);
@@ -267,7 +265,7 @@ class BookProgressManager {
         
         const a = document.createElement('a');
         a.href = url;
-        a.download = `abm-book-progress-${new Date().toISOString().split('T')[0]}.json`;
+        a.download = `teachbooks-progress-${new Date().toISOString().split('T')[0]}.json`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);

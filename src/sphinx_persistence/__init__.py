@@ -44,9 +44,8 @@ Other settings:
 
 - ``persistence_activity_exclude_ids`` (list[str], []): activity root ids the
   click recorder must skip (e.g. timed quiz games).
-- ``persistence_book_id`` (str, ""): identity stamped into progress exports so
-  an import from a different book can warn. Falls back to
-  ``<meta name="book-id">``, then the site host.
+- ``persistence_book_id`` (str, ""): scopes saved work and identifies exports.
+  When empty, both use the deployed book root.
 """
 
 import json
@@ -102,6 +101,7 @@ def _on_builder_inited(app):
     # extensions for thebe/togglebutton), while named files register once.
     runtime = {
         "bookId": config.persistence_book_id,
+        "bookTitle": config.html_title,
         "activityExcludeIds": list(config.persistence_activity_exclude_ids),
         "pageCheckbox": bool(config.persistence_page_checkbox),
         "sidebarTicks": bool(config.persistence_sidebar_ticks),
