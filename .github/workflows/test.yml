@@ -30,6 +30,7 @@ jobs:
           extensions = ["sphinx_persistence"]
           persistence_page_checkbox = True
           persistence_sidebar_ticks = True
+          persistence_sidebar_exclude = ["ind*"]
           persistence_activity_checkboxes = True
           persistence_activity_reset = True
           persistence_activity_exclude_ids = ["skip-me"]
@@ -49,6 +50,7 @@ jobs:
             test -f "demo/_build/_static/$f" || { echo "MISSING: $f"; exit 1; }
           done
           grep -q '"bookId": "demo-book"' demo/_build/_static/sphinx-persistence-config.js
+          grep -q '"sidebarExclude": \["index.html"\]' demo/_build/_static/sphinx-persistence-config.js
           grep -q 'data-manager.js' demo/_build/index.html
           grep -q 'type="checkbox" class="progress-check__box" id="progress-part-part-1"' demo/_build/index.html
           grep -q 'Read this first.' demo/_text/index.txt

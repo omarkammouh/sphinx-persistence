@@ -6,6 +6,7 @@
 - Exports use the book title from Sphinx instead of the current page title.
 - New: a checkbox that you type in the text, with ``{checkmark}`Label` `` or ``{checkmark}`Label <name>` ``. It works inside a sentence and on its own line.
 - Removed: `persistence_part_heading_pages`. Delete it from your settings and type a checkbox at the end of each part instead. To keep the ticks of your readers, use the heading as the name: for `## 1.1 Set up the model`, type ``{checkmark}`Mark 1.1 as done <1.1 Set up the model>` ``. A book that still has the setting builds, but these checkboxes are gone. Jupyter Book then shows the warning "unknown config value 'persistence_part_heading_pages' in override, ignoring", which stops a build only if you run it with `-W`.
+- New setting `persistence_sidebar_exclude`: pages that do not get a circle in the sidebar or a checkbox at the end of the page, such as the credits.
 
 ## 0.5.3
 
