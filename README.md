@@ -104,15 +104,27 @@ With `persistence_sidebar_ticks: true`, every page in the left sidebar gets a sm
 
 ### "Mark as done" after each activity
 
-With `persistence_activity_checkboxes: true`, every learning activity ends with a "Mark as done" checkbox. The extension finds learning activities in two ways. The first is an HTML element with `data-learning-activity="true"` that contains an element with the class `la-title`. The second is a heading that starts with "Learning activity:".
+With `persistence_activity_checkboxes: true`, every learning activity ends with a "Mark as done" checkbox. The extension finds learning activities in two ways. The first is an HTML element with `data-learning-activity="true"` that contains an element with the class `la-title`. The text of that `la-title` element must start with "Learning activity:", otherwise the activity does not get a checkbox or a Reset button. The second is a heading that starts with "Learning activity:".
 
 ### Reset button after each activity
 
 With `persistence_activity_reset: true`, every learning activity that is written in HTML ends with a "Reset" button. This button clears the saved answers of that one activity and starts the activity again without reloading the page. It keeps the "Mark as done" tick. An activity with a canvas, a timer or page-wide listeners cannot be restarted this way, so the page reloads instead. If such an activity has its own reset control, name it in `data-persistence-reset`, for example `<div id="my-activity" data-learning-activity="true" data-persistence-reset="#my-reset">`. The button then presses that control and the page does not reload. Activities written as Markdown headings do not get this button, because they have no saved state of their own.
 
-### Checkboxes on long pages
+### Checkboxes in the text
 
-Some pages are long walkthroughs with numbered parts, such as "3.1.1: Setting up the model". You can give each numbered part its own "Mark as done" checkbox. Set `persistence_part_heading_pages` to a pattern that matches the web addresses of those pages, for example `"chapter_3|chapter_4"`. The pattern is a JavaScript regular expression. When the setting is empty, which is the default, no page gets these checkboxes.
+You can also put a checkbox anywhere in your text. Type it in a Markdown page or in a Markdown cell of a notebook:
+
+```md
+Install Mesa {checkmark}`Installed` before you continue.
+
+{checkmark}`Mark part 1 as done <part-1>`
+```
+
+The first one sits inside the sentence. The second one stands alone, for example at the end of a part of a long page. The label is up to you, so readers can see what the checkbox belongs to. You do not have to turn on a setting for this.
+
+The name between `<` and `>` is optional. The extension saves the tick under this name, or under the label when you leave the name out. Add a name if you may change the label later, because a new name means that readers lose their tick. Every checkbox on a page needs its own name. If two are the same, Sphinx gives a warning when you build the book. In a plain Sphinx project with reStructuredText pages, type `` :checkmark:`Installed` ``.
+
+A checkbox cannot be part of a heading. It is left out of a PDF and of other output that is not a website.
 
 ## Limitations
 
@@ -129,7 +141,7 @@ Each item below was tested in a TeachBooks book: the item was filled in or click
 | Code edited in live code cells | The output of code cells: run the cell again to see it |
 | TeachBooks-Questions answers: single choice, several choices, text and math answers | Which tab of a tab set is open, and whether a dropdown (`{dropdown}`) is open |
 | HTML activities that the reader works with by clicking, also when the activity shuffles its items on each load | |
-| "Mark as done" checkboxes, the page checkbox and the sidebar circles | |
+| "Mark as done" checkboxes, checkboxes in the text, the page checkbox and the sidebar circles | |
 
 An HTML activity is saved through the reader's clicks, so an activity that the reader works with by dragging or typing into elements that are not form fields loses that work. Form fields inside an activity are saved like any other form field. Interactive widgets in live code (ipywidgets) were not tested.
 
@@ -156,7 +168,7 @@ Keep the ID or deployed book root stable: changing it starts a separate storage 
 
 ### Theme
 
-The extension is built for books that use the TeachBooks or sphinx-book-theme page layout. The menu with Export, Import and Reset goes into that theme's page header. With another theme, the progress icon floats in the bottom-right corner of the page, and the progress controls do not appear.
+The extension is built for books that use the TeachBooks or sphinx-book-theme page layout. The menu with Export, Import and Reset goes into that theme's page header. With another theme, the progress icon floats in the bottom-right corner of the page, and only the checkboxes in the text appear, not the other progress controls.
 
 ## Settings
 
@@ -188,7 +200,6 @@ The table lists every setting in the order of this README.
 | `persistence_sidebar_ticks` | `false` | Adds a circle next to every page in the sidebar. The reader clicks it to mark the page as done, and it shows a tick when the page is done. |
 | `persistence_activity_checkboxes` | `false` | Adds a "Mark as done" checkbox after every learning activity. |
 | `persistence_activity_reset` | `false` | Adds a "Reset" button after every learning activity written in HTML. |
-| `persistence_part_heading_pages` | `""` | Adds a "Mark as done" checkbox after numbered part headings on pages whose address matches this pattern, for example `"chapter_3\|chapter_4"`. |
 | `persistence_book_id` | `""` | Overrides the automatically detected storage scope and identifies exports. Use a unique ID for each book. |
 
 ## Good to know
