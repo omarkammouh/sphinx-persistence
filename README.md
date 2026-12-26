@@ -102,6 +102,14 @@ With `persistence_sidebar_ticks: true`, every page in the left sidebar gets a sm
 
 ![Circles in the sidebar, two pages marked as done](docs/sidebar-circles.png)
 
+To leave out pages such as the credits, list them in `persistence_sidebar_exclude`. They do not get a circle or a checkbox at the end of the page. Write the names as in `_toc.yml`, without extension. Wildcards work as in Sphinx's `exclude_patterns`:
+
+```yaml
+persistence_sidebar_exclude:
+  - credits
+  - appendix/*
+```
+
 ### "Mark as done" after each activity
 
 With `persistence_activity_checkboxes: true`, every learning activity ends with a "Mark as done" checkbox. The extension finds learning activities in two ways. The first is an HTML element with `data-learning-activity="true"` that contains an element with the class `la-title`. The text of that `la-title` element must start with "Learning activity:", otherwise the activity does not get a checkbox or a Reset button. The second is a heading that starts with "Learning activity:".
@@ -198,6 +206,7 @@ The table lists every setting in the order of this README.
 | `persistence_toolbar` | `true` | Shows a menu with Export, Import and Reset behind a progress icon in the page header. |
 | `persistence_page_checkbox` | `false` | Adds a "Mark this section as complete" checkbox at the end of every page. |
 | `persistence_sidebar_ticks` | `false` | Adds a circle next to every page in the sidebar. The reader clicks it to mark the page as done, and it shows a tick when the page is done. |
+| `persistence_sidebar_exclude` | `[]` | Lists the pages that do not get a circle in the sidebar or a checkbox at the end of the page. |
 | `persistence_activity_checkboxes` | `false` | Adds a "Mark as done" checkbox after every learning activity. |
 | `persistence_activity_reset` | `false` | Adds a "Reset" button after every learning activity written in HTML. |
 | `persistence_book_id` | `""` | Overrides the automatically detected storage scope and identifies exports. Use a unique ID for each book. |

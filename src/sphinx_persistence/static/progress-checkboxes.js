@@ -10,6 +10,7 @@
  *   2. A circle at the right edge of the left sidebar next to every page. It
  *      shows a tick when the page is done, and the reader clicks it to mark
  *      the page as done or not done (persistence_sidebar_ticks).
+ *      Pages in persistence_sidebar_exclude get neither 1 nor 2.
  *   3. A "Mark as done" checkbox below each explicitly classified Learning
  *      Activity (persistence_activity_checkboxes).
  *   4. A "Reset" button below each Learning Activity (persistence_activity_reset).
@@ -32,6 +33,12 @@
     var STORAGE_PREFIX = window.dataManager.storagePrefix;
     var PAGE_READ_ID = 'progress-page-read';   // id of the per-page checkbox
     var ACTIVITY_PREFIX = 'progress-act-';     // id prefix for per-activity checkboxes
+
+    // Paths of the pages in persistence_sidebar_exclude. This script is in <book>/_static/.
+    var SCRIPT_URL = document.currentScript.src;
+    var EXCLUDED = ((window.sphinxPersistence || {}).sidebarExclude || []).map(function (page) {
+        return new URL('../' + page, SCRIPT_URL).pathname;
+    });
 
     /**
      * Read one on/off switch from the build-time config (window.sphinxPersistence,
@@ -440,7 +447,7 @@
         var links = document.querySelectorAll('.bd-sidebar-primary a.reference.internal, nav.bd-links a');
         links.forEach(function (a) {
             var pathname = linkPathname(a);
-            if (!pathname) return;
+            if (!pathname || EXCLUDED.includes(pathname)) return;
             var done = isPathComplete(pathname);
             a.classList.toggle('is-read', done);
             var mark = a.querySelector('.progress-tick');
@@ -522,7 +529,7 @@
         injectStyles();
         document.querySelectorAll('label.progress-check').forEach(showState);
         if (option('activityCheckboxes') || option('activityReset')) attachActivityCheckboxes();
-        if (option('pageCheckbox')) attachPageCheckbox();
+        if (option('pageCheckbox') && !EXCLUDED.includes(window.location.pathname)) attachPageCheckbox();
         // The sidebar map reads localStorage, which DataManager may still be
         // restoring on load; run once now and once after load to catch late writes.
         refreshSidebarTicks();

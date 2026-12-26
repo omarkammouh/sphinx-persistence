@@ -31,6 +31,8 @@ Progress controls added to the page:
 - ``persistence_sidebar_ticks`` (bool, False): a circle at the right edge of
   the left sidebar next to every page. It shows a tick when the page is done,
   and the reader clicks it to mark the page as done or not done.
+- ``persistence_sidebar_exclude`` (list[str], []): pages without a circle and
+  without the page checkbox, written like Sphinx's ``exclude_patterns``.
 - ``persistence_activity_checkboxes`` (bool, False): a "Mark as done" checkbox
   after every learning activity (``data-learning-activity="true"`` with a
   ``.la-title``, or a heading that starts with "Learning activity:").
@@ -50,7 +52,12 @@ Other settings:
 import json
 from pathlib import Path
 
+from sphinx.util import logging
+from sphinx.util.matching import patfilter
+
 from . import checkmark
+
+logger = logging.getLogger(__name__)
 
 __version__ = "0.5.3"
 
@@ -69,6 +76,18 @@ _MODULES = (
     ("persistence_questions", "teachbook-questions-persistence.js"),
     ("persistence_activities", "activity-persistence.js"),
 )
+
+
+def _excluded_pages(app):
+    """The pages in persistence_sidebar_exclude, as links from the book's root."""
+    app.env.find_files(app.config, app.builder)  # includes pages new since the last build
+    pages = set()
+    for pattern in app.config.persistence_sidebar_exclude:
+        matches = patfilter(app.env.found_docs, pattern)
+        if not matches:
+            logger.warning("persistence_sidebar_exclude: no page matches %r", pattern)
+        pages.update(matches)
+    return [app.builder.get_target_uri(page) for page in sorted(pages)]
 
 
 def _on_builder_inited(app):
@@ -96,6 +115,7 @@ def _on_builder_inited(app):
         "activityExcludeIds": list(config.persistence_activity_exclude_ids),
         "pageCheckbox": bool(config.persistence_page_checkbox),
         "sidebarTicks": bool(config.persistence_sidebar_ticks),
+        "sidebarExclude": _excluded_pages(app),
         "activityCheckboxes": bool(config.persistence_activity_checkboxes),
         "activityReset": bool(config.persistence_activity_reset),
     }
@@ -128,6 +148,7 @@ def setup(app):
     # Progress controls added to the page (off by default).
     app.add_config_value("persistence_page_checkbox", False, "html")
     app.add_config_value("persistence_sidebar_ticks", False, "html")
+    app.add_config_value("persistence_sidebar_exclude", [], "html")
     app.add_config_value("persistence_activity_checkboxes", False, "html")
     app.add_config_value("persistence_activity_reset", False, "html")
     # Other settings.
